@@ -1,0 +1,110 @@
+
+import random
+import math
+
+# Delivery locations and coordinates
+locations = {
+    'R': (0, 0),
+    'A': (2, 0),
+    'B': (2, 2),
+    'C': (0, 2),
+    'D': (4, 0)
+}
+
+# Calculate Euclidean distance
+def distance(a, b):
+    x1, y1 = locations[a]
+    x2, y2 = locations[b]
+
+    return math.sqrt((x2-x1)**2 + (y2-y1)**2)
+
+# Calculate total route distance
+def route_distance(route):
+    total = 0
+
+    for i in range(len(route)-1):
+        total += distance(route[i], route[i+1])
+
+    return total
+
+# Generate random route
+def create_nest():
+    cities = ['A', 'B', 'C', 'D']
+    random.shuffle(cities)
+
+    return ['R'] + cities + ['R']
+
+# Generate new route using swap mutations
+def levy_flight(route):
+    new_route = route[:]
+
+    swaps = 1
+    while swaps < 4 and random.random() < 0.35:
+        swaps += 1
+
+    for _ in range(swaps):
+        i, j = random.sample(range(1, 5), 2)
+        new_route[i], new_route[j] = (
+            new_route[j], new_route[i]
+        )
+
+    return new_route
+
+# Cuckoo Search parameters
+random.seed(42)
+
+num_nests = 30
+max_iterations = 200
+pa = 0.25
+
+# Initialize nests
+nests = [create_nest() for _ in range(num_nests)]
+
+# Find initial best route
+best_nest = min(nests, key=route_distance)
+best_distance = route_distance(best_nest)
+
+# Cuckoo Search Algorithm
+for iteration in range(max_iterations):
+
+    for _ in range(num_nests):
+
+        # Select a random nest
+        i = random.randrange(num_nests)
+
+        # Generate new solution using Levy flight
+        new_nest = levy_flight(nests[i])
+
+        # Select another random nest
+        j = random.randrange(num_nests)
+
+        # Replace nest if new route is better
+        if route_distance(new_nest) < route_distance(nests[j]):
+            nests[j] = new_nest
+
+        # Update global best
+        if route_distance(new_nest) < best_distance:
+            best_nest = new_nest[:]
+            best_distance = route_distance(new_nest)
+
+    # Abandon worst nests
+    nests.sort(key=route_distance)
+
+    abandon = int(pa * num_nests)
+
+    for i in range(1, abandon + 1):
+        nests[-i] = create_nest()
+
+    # Update best solution
+    current_best = min(nests, key=route_distance)
+
+    if route_distance(current_best) < best_distance:
+        best_nest = current_best[:]
+        best_distance = route_distance(current_best)
+
+# Display output
+print("BEST FOOD DELIVERY ROUTE:")
+
+print(" -> ".join(best_nest))
+
+print("Shortest Distance:", round(best_distance, 2))
