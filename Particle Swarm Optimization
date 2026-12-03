@@ -1,0 +1,120 @@
+
+import random
+
+# Student focus scores
+students = {
+    "S1": 7,
+    "S2": 5,
+    "S3": 8,
+    "S4": 4,
+    "S5": 6,
+    "S6": 9,
+    "S7": 5,
+    "S8": 7,
+    "S9": 6,
+    "S10": 8
+}
+
+# PSO parameters
+num_particles = 20
+max_iterations = 50
+w = 0.5
+c1 = 1.5
+c2 = 1.5
+
+student_ids = list(students.keys())
+n = len(student_ids)
+
+# Decode particle position into bench allocation
+def decode(position):
+    ranked = sorted(
+        range(n),
+        key=lambda i: position[i],
+        reverse=True
+    )
+
+    last_bench = ranked[:4]
+    remaining = ranked[4:]
+
+    middle_bench = remaining[:4]
+    front_bench = remaining[4:]
+
+    return front_bench, middle_bench, last_bench
+
+# Fitness function: maximize last bench focus
+def fitness(position):
+    front, middle, last = decode(position)
+
+    total = sum(students[student_ids[i]] for i in last)
+
+    return total / 4
+
+# Initialize particles
+particles = [
+    [students[s] / 10 + random.uniform(-0.01, 0.01)
+     for s in student_ids]
+    for _ in range(num_particles)
+]
+
+# Initialize velocities
+velocities = [
+    [random.uniform(-0.1, 0.1) for _ in range(n)]
+    for _ in range(num_particles)
+]
+
+# Personal best
+pbest = [p[:] for p in particles]
+pbest_score = [fitness(p) for p in particles]
+
+# Global best
+gbest_index = pbest_score.index(max(pbest_score))
+gbest = pbest[gbest_index][:]
+gbest_score = pbest_score[gbest_index]
+
+# PSO iterations
+for iteration in range(max_iterations):
+
+    for i in range(num_particles):
+
+        for j in range(n):
+
+            r1 = random.random()
+            r2 = random.random()
+
+            velocities[i][j] = (
+                w * velocities[i][j]
+                + c1 * r1 * (pbest[i][j] - particles[i][j])
+                + c2 * r2 * (gbest[j] - particles[i][j])
+            )
+
+            particles[i][j] += velocities[i][j]
+
+        # Evaluate fitness
+        score = fitness(particles[i])
+
+        if score > pbest_score[i]:
+            pbest[i] = particles[i][:]
+            pbest_score[i] = score
+
+        if score > gbest_score:
+            gbest = particles[i][:]
+            gbest_score = score
+
+# Get optimized seating arrangement
+front, middle, last = decode(gbest)
+
+# Display output
+def display_bench(name, indices):
+    print("\n" + name)
+    for i in indices:
+        student = student_ids[i]
+        print(student, "- Focus:", students[student])
+
+display_bench("Front Bench (2 students):", front)
+display_bench("Middle Bench (4 students):", middle)
+display_bench("Last Bench (4 students):", last)
+
+print("\nTotal Last Bench Focus:",
+      sum(students[student_ids[i]] for i in last))
+
+print("Average Last Bench Focus:", gbest_score)
