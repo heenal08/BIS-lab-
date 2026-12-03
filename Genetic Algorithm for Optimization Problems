@@ -1,0 +1,114 @@
+
+import random
+
+# Available shifts
+shifts = ["Morning", "Evening", "Night"]
+
+# Parameters
+population_size = 20
+crossover_rate = 0.8
+mutation_rate = 0.1
+max_generations = 100
+days = 7
+
+# Initialize population
+def initialize_population():
+    return [
+        [random.randint(0, 2) for _ in range(days)]
+        for _ in range(population_size)
+    ]
+
+# Fitness function
+def fitness(schedule):
+    score = 100
+
+    # Count each type of shift
+    counts = [schedule.count(i) for i in range(3)]
+
+    # Reward balanced shift distribution
+    for count in counts:
+        score -= (count - days / 3) ** 2
+
+    # Penalize night shift followed by morning shift
+    for i in range(days - 1):
+        if schedule[i] == 2 and schedule[i + 1] == 0:
+            score -= 15
+
+    # Penalize more than two consecutive night shifts
+    for i in range(days - 2):
+        if schedule[i] == 2 and schedule[i+1] == 2 and schedule[i+2] == 2:
+            score -= 10
+
+    return score
+
+# Parent selection
+def select_parent(population):
+    candidates = random.sample(population, 3)
+    return max(candidates, key=fitness)
+
+# Crossover
+def crossover(parent1, parent2):
+    if random.random() < crossover_rate:
+        point = random.randint(1, days - 1)
+
+        child1 = parent1[:point] + parent2[point:]
+        child2 = parent2[:point] + parent1[point:]
+
+        return child1, child2
+
+    return parent1[:], parent2[:]
+
+# Mutation
+def mutate(schedule):
+    for i in range(days):
+        if random.random() < mutation_rate:
+            schedule[i] = random.randint(0, 2)
+
+    return schedule
+
+# Main Genetic Algorithm
+population = initialize_population()
+
+best_schedule = None
+best_fitness = float('-inf')
+
+for generation in range(max_generations):
+
+    # Evaluate fitness
+    for schedule in population:
+        score = fitness(schedule)
+
+        if score > best_fitness:
+            best_fitness = score
+            best_schedule = schedule[:]
+
+    # Create new population
+    new_population = [best_schedule[:]]
+
+    while len(new_population) < population_size:
+
+        # Select parents
+        parent1 = select_parent(population)
+        parent2 = select_parent(population)
+
+        # Crossover
+        child1, child2 = crossover(parent1, parent2)
+
+        # Mutation
+        child1 = mutate(child1)
+        child2 = mutate(child2)
+
+        new_population.append(child1)
+
+        if len(new_population) < population_size:
+            new_population.append(child2)
+
+    population = new_population
+
+# Display best schedule
+print("\nBest Hospital Nurse Schedule:\n")
+
+for i, shift in enumerate(best_schedule):
+    print("Day", i + 1, ":", shifts[shift])
+
+print("\nBest Fitness:", best_fitness)
