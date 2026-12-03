@@ -1,0 +1,131 @@
+
+import random
+
+# 0 = Open cell, 1 = Obstacle
+maze = [
+    [0, 0, 0, 1, 1],
+    [1, 1, 0, 1, 1],
+    [1, 1, 0, 0, 0],
+    [1, 1, 1, 1, 0],
+    [1, 1, 1, 1, 0]
+]
+
+start = (0, 0)
+end = (4, 4)
+
+# ACO parameters
+num_ants = 10
+max_iterations = 20
+alpha = 1
+beta = 2
+evaporation = 0.5
+Q = 100
+
+# Initialize pheromone matrix
+pheromone = {}
+
+for i in range(5):
+    for j in range(5):
+        if maze[i][j] == 0:
+            pheromone[(i, j)] = {}
+
+# Get valid neighboring cells
+def get_neighbors(cell):
+    r, c = cell
+
+    directions = [
+        (0, 1), (1, 0), (0, -1), (-1, 0)
+    ]
+
+    neighbors = []
+
+    for dr, dc in directions:
+        nr, nc = r + dr, c + dc
+
+        if (0 <= nr < 5 and 0 <= nc < 5
+                and maze[nr][nc] == 0):
+            neighbors.append((nr, nc))
+
+    return neighbors
+
+# Initialize pheromone on valid edges
+for cell in pheromone:
+    for neighbor in get_neighbors(cell):
+        pheromone[cell][neighbor] = 1.0
+
+best_path = None
+best_distance = float('inf')
+
+# Ant Colony Optimization
+for iteration in range(max_iterations):
+
+    all_paths = []
+
+    for ant in range(num_ants):
+
+        path = [start]
+        visited = {start}
+
+        # Construct path
+        while path[-1] != end:
+
+            current = path[-1]
+
+            # Find unvisited neighbors
+            options = [
+                n for n in get_neighbors(current)
+                if n not in visited
+            ]
+
+            if not options:
+                break
+
+            # Calculate probability
+            weights = []
+
+            for next_cell in options:
+                p = pheromone[current][next_cell]
+                heuristic = 1 / 1
+                weights.append(
+                    (p ** alpha) * (heuristic ** beta)
+                )
+
+            # Select next cell
+            next_cell = random.choices(
+                options, weights=weights
+            )[0]
+
+            path.append(next_cell)
+            visited.add(next_cell)
+
+        # Check if destination is reached
+        if path[-1] == end:
+            distance = len(path) - 1
+            all_paths.append((path, distance))
+
+            if distance < best_distance:
+                best_distance = distance
+                best_path = path[:]
+
+    # Evaporate pheromones
+    for cell in pheromone:
+        for neighbor in pheromone[cell]:
+            pheromone[cell][neighbor] *= (1 - evaporation)
+
+    # Deposit pheromones on successful paths
+    for path, distance in all_paths:
+        for i in range(len(path) - 1):
+            a = path[i]
+            b = path[i + 1]
+
+            pheromone[a][b] += Q / distance
+            pheromone[b][a] += Q / distance
+
+# Display result
+print("Best Path:")
+
+if best_path:
+    print(" -> ".join(str(cell) for cell in best_path))
+    print("Shortest Distance:", best_distance)
+else:
+    print("No path found!")
