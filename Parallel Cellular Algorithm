@@ -1,0 +1,36 @@
+
+import random
+
+# Initialize traffic cells
+cells = [random.randint(10, 100) for _ in range(9)]
+
+print("Initial Traffic:")
+print(cells)
+
+# Parallel cellular update
+def update_cell(i, old_cells):
+    neighbors = []
+
+    if i > 0:
+        neighbors.append(old_cells[i-1])
+
+    if i < len(old_cells)-1:
+        neighbors.append(old_cells[i+1])
+
+    avg = sum(neighbors) / len(neighbors) if neighbors else old_cells[i]
+
+    # Reduce traffic using optimized signal timing
+    return max(0, int((old_cells[i] + avg) / 2 - 10))
+
+# Update all cells simultaneously
+for iteration in range(5):
+    old_cells = cells[:]
+
+    cells = [
+        update_cell(i, old_cells)
+        for i in range(len(old_cells))
+    ]
+
+    print("Iteration", iteration+1, ":", cells)
+
+print("\nOptimized Traffic:", cells)
